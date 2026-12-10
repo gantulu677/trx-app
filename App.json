@@ -1,0 +1,3739 @@
+{
+  "app": {
+    "name": "TRX Apps",
+    "type": "single-store-ecommerce",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "layout": "mobile-first",
+    "tagline": "A premium shopping experience"
+  },
+  "store": {
+    "name": "TRX Apps",
+    "mode": "single",
+    "catalogOwnership": "first-party",
+    "currency": "MYR",
+    "locale": "en-MY"
+  },
+  "design": {
+    "inspiration": "Apple Store The Exchange TRX",
+    "style": "modern-ios",
+    "theme": "light",
+    "colors": {
+      "background": "#FFFFFF",
+      "surface": "#F5F5F7",
+      "text": "#1D1D1F",
+      "secondaryText": "#86868B",
+      "primary": "#0071E3",
+      "border": "#D2D2D7"
+    },
+    "typography": "system",
+    "radius": {
+      "card": 18,
+      "button": 24,
+      "image": 16
+    },
+    "spacing": "generous",
+    "motion": "subtle"
+  },
+  "navigation": {
+    "type": "bottom-tab",
+    "items": [
+      "Home",
+      "Shop",
+      "Search",
+      "Bag",
+      "Account"
+    ]
+  },
+  "screens": [
+    "Home",
+    "Shop",
+    "Search",
+    "ProductDetail",
+    "Bag",
+    "PhoneCheck",
+    "Login",
+    "Register",
+    "ForgotPassword",
+    "ResetPassword",
+    "CheckoutShippingAddress",
+    "CheckoutOrderSummary",
+    "CheckoutPayment",
+    "PaymentProcessing",
+    "OrderConfirmation",
+    "AccountDashboard",
+    "Profile",
+    "AddressBook",
+    "Wishlist",
+    "OrderHistory",
+    "OrderDetail",
+    "OrderTracking",
+    "OrderPaymentRetry"
+  ],
+  "frontend": {
+    "framework": "react",
+    "bundler": "vite",
+    "language": "typescript",
+    "supabase": {
+      "provider": "supabase",
+      "supabaseUrl": "https://axednjikcambzbkxyqpp.supabase.co",
+      "supabasePublishableKey": "sb_publishable_Vysddy5_b0uZ3iKgnkDTIw_X5O1pBEd"
+    },
+    "layout": {
+      "root": {
+        "height": "100%",
+        "display": "flex",
+        "flexDirection": "column"
+      },
+      "content": {
+        "flex": 1,
+        "overflowY": "auto",
+        "minHeight": 0
+      }
+    },
+    "zoom": {
+      "enabled": false,
+      "policy": "disable-all-page-zoom",
+      "viewport": {
+        "width": "device-width",
+        "initialScale": 1,
+        "minimumScale": 1,
+        "maximumScale": 1,
+        "userScalable": false,
+        "viewportFit": "cover"
+      },
+      "prevention": {
+        "pinchZoom": true,
+        "doubleTapZoom": true,
+        "ctrlOrMetaPlusMinusZoom": true,
+        "ctrlOrMetaZeroResetZoom": true,
+        "ctrlOrMetaMouseWheelZoom": true,
+        "browserGestureZoom": true
+      },
+      "implementation": {
+        "viewportMetaRequired": true,
+        "touchAction": "pan-x pan-y",
+        "preventDefaultForZoomGestures": true,
+        "preventDefaultForZoomKeyboardShortcuts": true,
+        "preventDefaultForZoomWheelGestures": true
+      }
+    }
+  },
+  "catalog": {
+    "source": "supabase-postgresql",
+    "ownership": "first-party",
+    "entities": [
+      "products"
+    ],
+    "features": {
+      "search": true,
+      "filter": true,
+      "sort": true,
+      "variants": true,
+      "inventory": true,
+      "wishlist": true
+    },
+    "variantDisplay": "only-when-product-has-variants"
+  },
+  "commerce": {
+    "cart": true,
+    "guestCheckout": false,
+    "customerCheckout": true,
+    "orderTracking": true,
+    "payment": true,
+    "guestCart": true,
+    "paymentProcessing": false,
+    "paymentMethodSelection": true,
+    "paymentGatewayIntegration": false
+  },
+  "authentication": {
+    "provider": "custom",
+    "enabled": true,
+    "supabaseAuth": false,
+    "registration": true,
+    "login": true,
+    "logout": true,
+    "passwordRecovery": true,
+    "session": {
+      "accessToken": true,
+      "refreshToken": true,
+      "secureStorage": true
+    },
+    "password": {
+      "storage": "server-side-password-hash",
+      "plaintextStorage": false
+    },
+    "implementation": {
+      "runtime": "supabase-edge-functions",
+      "credentialAccessFromClient": false,
+      "tokenValidation": "server-side"
+    }
+  },
+  "backend": {
+    "provider": "supabase",
+    "database": "postgresql",
+    "auth": false,
+    "storage": true,
+    "realtime": true,
+    "supabaseUrl": "https://axednjikcambzbkxyqpp.supabase.co",
+    "supabasePublishableKey": "sb_publishable_Vysddy5_b0uZ3iKgnkDTIw_X5O1pBEd",
+    "privilegedOperations": "edge-functions",
+    "serviceRoleKeyInClient": false,
+    "secretKeyStorage": "supabase-edge-function-secrets",
+    "edgeFunctions": [
+      {
+        "name": "create-order",
+        "exposure": "authenticated-client-invoked",
+        "purpose": "Validate checkout and create a customer order with an atomic inventory reservation.",
+        "responsibilities": [
+          "Validate the custom TRX Apps session and derive customer_id from that session; never trust a client-supplied customer_id.",
+          "Re-read products, variants, SKU, inventory, prices and sale-price validity from trusted database rows; recalculate all totals server-side.",
+          "Apply only shipping, tax and discount rules that have been explicitly configured; do not invent fees or accept client totals.",
+          "Validate the selected payment method against the fixed allowlist; store the selection only and never initiate or verify payment.",
+          "Validate that the selected customer address belongs to the session customer; store immutable shipping/billing snapshots.",
+          "Create the order, immutable order_items snapshot and inventory_reservations in one transaction with row locking/conditional stock checks.",
+          "Set pending_confirmation, payment_status not_processed, whatsapp_confirmation_status pending, and a common order/reservation expiry.",
+          "Return order reference and click-to-chat data; do not send WhatsApp directly from this function."
+        ],
+        "security": [
+          "Never trust client-supplied prices, totals, stock, status or ownership.",
+          "Prevent overselling with atomic transaction and row-level locking.",
+          "Never expose service-role credentials."
+        ],
+        "idempotency": "Require client idempotency key scoped to customer; return the same order result for a retry."
+      },
+      {
+        "name": "whatsapp-webhook",
+        "exposure": "public-meta-webhook",
+        "purpose": "Receive WhatsApp Cloud API verification, inbound messages, Flow replies and delivery status callbacks.",
+        "responsibilities": [
+          "GET: validate hub.mode, hub.verify_token and hub.challenge.",
+          "POST: verify X-Hub-Signature-256 over the raw request body using Meta App Secret before parsing.",
+          "Persist and deduplicate provider event IDs in whatsapp_events.",
+          "Acknowledge verified deliveries promptly; process durable events through internal worker invocation.",
+          "Route eligible order messages to send-order-flow and Flow completion replies to process-order-confirmation.",
+          "Update WhatsApp message delivery/read/failure metadata where supplied."
+        ],
+        "security": [
+          "HTTPS only; constant-time signature comparison.",
+          "Never act on unverified payloads or log secrets.",
+          "Idempotent event processing and minimized payload retention."
+        ]
+      },
+      {
+        "name": "send-order-flow",
+        "exposure": "internal-edge-function",
+        "purpose": "Prepare and enqueue the dynamic WhatsApp order-confirmation Flow.",
+        "responsibilities": [
+          "Resolve sender and order from verified inbound webhook context.",
+          "Require normalized sender phone to match the order customer's phone and order to be pending_confirmation.",
+          "Check customer WhatsApp opt-in and the 24-hour service window; outside it use an approved eligible template only where supported.",
+          "Create cryptographically random one-time flow_token; persist only its hash and expiry.",
+          "Enqueue a uniquely keyed Flow message in whatsapp_outbox for process-whatsapp-outbox.",
+          "Associate outbound message ID and delivery state when worker reports API acceptance."
+        ],
+        "security": [
+          "Internal invocation only with authenticated service context.",
+          "Never accept unverified arbitrary order/customer IDs.",
+          "Never store or log raw flow_token."
+        ]
+      },
+      {
+        "name": "whatsapp-flow-endpoint",
+        "exposure": "public-meta-flow-endpoint",
+        "purpose": "Provide encrypted dynamic data exchange for WhatsApp Flow.",
+        "responsibilities": [
+          "Implement HTTPS POST protocol using current Meta-supported encryption envelope and Flow data_api_version.",
+          "Decrypt request using registered RSA private key and AES-GCM according to current Meta documentation.",
+          "Implement Meta health-check request/response.",
+          "Validate one-time flow token hash, expiry, order/customer binding and pending state.",
+          "Return only authoritative order summary fields needed by the Flow.",
+          "Validate every action/navigation request and encrypt the response in the exact Meta protocol envelope."
+        ],
+        "security": [
+          "RSA private key and encryption secrets only in Edge Function secrets; register matching public key with Meta.",
+          "Reject replayed, expired or unauthorized requests.",
+          "Re-check final decision in webhook processor; never trust UI-provided totals/status."
+        ]
+      },
+      {
+        "name": "process-order-confirmation",
+        "exposure": "internal-edge-function",
+        "purpose": "Apply a verified WhatsApp Flow approval or rejection exactly once.",
+        "responsibilities": [
+          "Accept only a verified webhook event; validate token, expiry, sender, order binding and pending status.",
+          "Validate decision against approved/rejected values.",
+          "Perform one atomic transaction: approval commits reservations and deducts stock; rejection releases reservations and cancels order.",
+          "Set whatsapp_confirmation_status and confirmation timestamps consistently.",
+          "Keep payment_status not_processed.",
+          "Consume the one-time token and enqueue a uniquely keyed customer notification in the same transaction."
+        ],
+        "security": [
+          "Internal trusted invocation only.",
+          "Conditional state transition and transaction prevent duplicate decisions and stock mutation.",
+          "Reject late, replayed or mismatched responses."
+        ]
+      },
+      {
+        "name": "check-customer-phone",
+        "exposure": "public-client-invoked",
+        "purpose": "Check whether a normalized phone number is already registered.",
+        "responsibilities": [
+          "Normalize phone to E.164 and validate supported format.",
+          "Perform exact lookup against customers.phone.",
+          "Return only registered/not_registered; do not disclose customer profile data.",
+          "Do not send OTP, SMS or verification messages."
+        ],
+        "security": [
+          "Rate-limit requests and apply abuse controls.",
+          "Avoid distinguishable detailed responses that expose account data."
+        ]
+      },
+      {
+        "name": "register-customer",
+        "exposure": "public-client-invoked",
+        "purpose": "Register a customer with phone as the primary login identifier and optional email.",
+        "responsibilities": [
+          "Accept normalized phone, full_name, password, optional email, and explicit WhatsApp opt-in choice.",
+          "Re-check phone uniqueness inside the transaction; email is nullable and unique when present after normalization.",
+          "Hash password server-side using a modern password hashing algorithm with appropriate parameters.",
+          "Create customer and customer_credentials atomically, then issue a custom customer session.",
+          "Do not perform OTP or SMS verification during registration."
+        ],
+        "security": [
+          "Validate input and password strength; rate-limit registration.",
+          "Never store plaintext password or return credential hashes.",
+          "Use database uniqueness constraints to prevent races."
+        ]
+      },
+      {
+        "name": "login-customer",
+        "exposure": "public-client-invoked",
+        "purpose": "Authenticate customer using normalized phone and password.",
+        "responsibilities": [
+          "Find customer by normalized phone and verify active account.",
+          "Verify password hash using constant-time/secure password-hash verification.",
+          "Enforce failed_attempts, locked_until and rate limits.",
+          "Create random access and refresh tokens; store only token hashes in customer_sessions.",
+          "Return tokens and minimal customer profile."
+        ],
+        "security": [
+          "Generic invalid-credential response.",
+          "Never expose hashes or account-sensitive details.",
+          "Protect against brute force and session fixation."
+        ]
+      },
+      {
+        "name": "manage-customer-session",
+        "exposure": "customer-session-required",
+        "purpose": "Refresh, rotate and revoke custom TRX Apps customer sessions.",
+        "responsibilities": [
+          "Validate access token hash and active session for protected operations.",
+          "Refresh operation validates refresh token hash and expiry, atomically rotates tokens and invalidates old refresh token.",
+          "Logout revokes the current session and clears client-held tokens.",
+          "Detect refresh-token reuse and revoke the affected session according to policy."
+        ],
+        "security": [
+          "Never trust customer_id from request; derive it from session.",
+          "Store token hashes only; use cryptographically random tokens.",
+          "Apply short access-token lifetime and refresh expiry."
+        ]
+      },
+      {
+        "name": "manage-password-reset",
+        "exposure": "public-client-invoked",
+        "purpose": "Request and confirm password reset using a one-time WhatsApp code.",
+        "responsibilities": [
+          "request: accept phone and always return a neutral response that does not reveal account existence.",
+          "For eligible active accounts, create a cryptographically random short-lived code, store only its hash, and enqueue a password_reset message.",
+          "Use approved WhatsApp authentication template/message requirements and recorded opt-in where applicable.",
+          "confirm: validate code hash, expiry, unused state, attempt limit and phone/customer association.",
+          "On success update password hash, mark reset token used and revoke all active customer sessions.",
+          "Apply request and verification rate limits; never log or return the raw code beyond the intended delivery."
+        ],
+        "security": [
+          "One-time code; proposed lifetime 10 minutes and maximum 5 attempts.",
+          "Neutral request response prevents account enumeration.",
+          "Hash-only storage, replay prevention and session revocation."
+        ]
+      },
+      {
+        "name": "manage-customer-account",
+        "exposure": "customer-session-required",
+        "purpose": "Read/update customer profile and manage the customer's saved addresses.",
+        "responsibilities": [
+          "Read and update full_name, optional email and avatar_url; normalize email and enforce uniqueness when supplied.",
+          "List, add, edit and delete customer_addresses only where customer_id matches verified session.",
+          "Set default address atomically and ensure at most one default address per customer.",
+          "Return only the authenticated customer's own profile and addresses."
+        ],
+        "security": [
+          "Derive customer_id from verified session.",
+          "Enforce ownership on every read/write; never trust client ownership fields.",
+          "Address mutations must not alter historical order address snapshots."
+        ]
+      },
+      {
+        "name": "manage-customer-commerce",
+        "exposure": "customer-session-required",
+        "purpose": "Manage customer Bag and Wishlist and read customer orders and tracking.",
+        "responsibilities": [
+          "Support Bag add/update/remove and merge guest Bag after login; revalidate product identity and availability.",
+          "Treat cart prices as indicative; checkout recalculates all totals.",
+          "Support Wishlist add/remove/list with unique customer_id/product_id.",
+          "List and read only orders owned by the verified customer.",
+          "Return order snapshots, payment method/status and customer-visible tracking events.",
+          "Never allow customer to update order status, payment status, inventory or tracking events."
+        ],
+        "security": [
+          "Enforce ownership on every operation to prevent IDOR/BOLA.",
+          "Validate product availability and quantity; no direct privileged writes.",
+          "Tracking is read-only to the customer."
+        ]
+      },
+      {
+        "name": "process-whatsapp-outbox",
+        "exposure": "scheduled-internal-worker",
+        "purpose": "Claim and deliver queued WhatsApp Cloud API messages with retries.",
+        "responsibilities": [
+          "Claim eligible queued messages atomically using a concurrency-safe lease/claim pattern.",
+          "Send via Graph API using server-side WhatsApp credentials.",
+          "Persist provider message ID and accepted/sent state; update linked reset token or order metadata where relevant.",
+          "Retry transient failures with exponential backoff and maximum 5 attempts; mark permanent/exhausted failures.",
+          "Use event_key idempotency and ensure concurrent workers cannot send the same job."
+        ],
+        "security": [
+          "Internal scheduled invocation only; authenticate worker.",
+          "Secrets remain in Edge Function secrets.",
+          "Do not log message codes, access tokens or sensitive payload values."
+        ]
+      },
+      {
+        "name": "process-order-expirations",
+        "exposure": "scheduled-internal-worker",
+        "purpose": "Expire unconfirmed orders and release inventory reservations.",
+        "responsibilities": [
+          "Find orders whose order_expires_at has passed and remain pending_confirmation.",
+          "Atomically mark WhatsApp confirmation expired and order cancelled/expired according to configured order status model.",
+          "Release all still-reserved inventory reservations; do not deduct physical stock.",
+          "Reject subsequent Flow decisions for expired orders.",
+          "Record idempotent processing so repeated scheduled runs are safe."
+        ],
+        "security": [
+          "Internal scheduled invocation only.",
+          "Use transactional conditional updates to avoid racing a valid approval.",
+          "Never expire orders already approved or otherwise transitioned."
+        ]
+      }
+    ],
+    "workerConfiguration": {
+      "scheduledFunctions": [
+        "process-whatsapp-outbox",
+        "process-order-expirations"
+      ],
+      "whatsappOutbox": {
+        "maximumAttempts": 5,
+        "retryStrategy": "exponential-backoff",
+        "claiming": "atomic-concurrency-safe-claim"
+      },
+      "orderExpiry": {
+        "confirmationWindowMinutes": 60,
+        "sharedExpiryForOrderReservationAndFlowToken": true
+      },
+      "tokenPolicy": {
+        "accessTokenLifetimeMinutes": 15,
+        "refreshTokenLifetimeDays": 30,
+        "passwordResetCodeLifetimeMinutes": 10,
+        "passwordResetMaximumAttempts": 5,
+        "passwordResetMaximumRequestsPer15Minutes": 3
+      },
+      "note": "These are initial configurable values, not hardcoded secrets. Configure schedules and secrets during implementation."
+    }
+  },
+  "database": {
+    "tables": [
+      "products",
+      "customers",
+      "customer_credentials",
+      "customer_sessions",
+      "password_reset_tokens",
+      "wishlists",
+      "carts",
+      "orders",
+      "whatsapp_events",
+      "whatsapp_outbox",
+      "customer_addresses",
+      "inventory_reservations",
+      "order_tracking_events"
+    ],
+    "jsonbColumns": {
+      "products": {
+        "additional_image_links": {
+          "type": "jsonb",
+          "description": "Daftar URL gambar tambahan produk"
+        },
+        "custom_data": {
+          "type": "jsonb",
+          "description": "Data tambahan produk"
+        }
+      },
+      "carts": {
+        "cart_items": {
+          "type": "jsonb",
+          "description": "Cart line items embedded in the carts row"
+        }
+      },
+      "orders": {
+        "order_items": {
+          "type": "jsonb",
+          "description": "Order line items embedded in the orders row"
+        },
+        "shipping_address": {
+          "type": "jsonb",
+          "description": "Snapshot alamat pengiriman"
+        },
+        "billing_address": {
+          "type": "jsonb",
+          "description": "Snapshot alamat penagihan"
+        }
+      },
+      "whatsapp_events": {
+        "raw_payload": {
+          "type": "jsonb",
+          "description": "Verified inbound WhatsApp webhook event payload, minimized to the data needed for processing; exclude secrets."
+        }
+      },
+      "whatsapp_outbox": {
+        "payload": {
+          "type": "jsonb",
+          "description": "Message request payload to be sent to WhatsApp Cloud API."
+        }
+      }
+    },
+    "security": {
+      "rowLevelSecurity": true,
+      "credentialTablesClientAccess": false,
+      "sessionTablesClientAccess": false,
+      "passwordResetTablesClientAccess": false,
+      "privateOperationsThroughEdgeFunctions": true,
+      "whatsappEventsClientAccess": false,
+      "whatsappOutboxClientAccess": false,
+      "whatsappWebhookSignatureVerification": true,
+      "whatsappFlowTokenRawStorage": false,
+      "whatsappPrivateOperationsThroughEdgeFunctions": true,
+      "note": "Enable RLS on every public table. Deny direct client access to customer, credential, session, reset, order, reservation, tracking, and WhatsApp tables. Customer-private operations use Edge Functions with verified custom sessions; do not rely on auth.uid().",
+      "customerAddressesClientAccess": false,
+      "inventoryReservationsClientAccess": false,
+      "orderTrackingEventsClientAccess": false,
+      "customerPrivateDataAccess": "Edge Functions only; custom TRX Apps session must be validated server-side because Supabase Auth is disabled.",
+      "publicCatalogAccess": "SELECT only through explicitly granted Data API access and RLS policies; never expose privileged mutations."
+    },
+    "tableDefinitions": {
+      "products": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "item_group_id",
+            "type": "VARCHAR(100)",
+            "description": "ID kelompok produk/varian"
+          },
+          {
+            "name": "product_type",
+            "type": "VARCHAR(100)",
+            "description": "Jenis produk"
+          },
+          {
+            "name": "title",
+            "type": "VARCHAR(255)",
+            "description": "Nama produk"
+          },
+          {
+            "name": "color",
+            "type": "VARCHAR(100)",
+            "description": "Warna produk"
+          },
+          {
+            "name": "image_link",
+            "type": "TEXT",
+            "description": "URL gambar utama"
+          },
+          {
+            "name": "size",
+            "type": "VARCHAR(100)",
+            "description": "Ukuran produk"
+          },
+          {
+            "name": "price",
+            "type": "DECIMAL(15,2)",
+            "description": "Harga produk"
+          },
+          {
+            "name": "description",
+            "type": "TEXT",
+            "description": "Deskripsi produk"
+          },
+          {
+            "name": "brand",
+            "type": "VARCHAR(100)",
+            "description": "Merek produk"
+          },
+          {
+            "name": "currency",
+            "type": "VARCHAR(10)",
+            "description": "Mata uang"
+          },
+          {
+            "name": "sale_price",
+            "type": "DECIMAL(15,2)",
+            "description": "Harga diskon"
+          },
+          {
+            "name": "sale_price_effective_date",
+            "type": "VARCHAR(100)",
+            "description": "Periode harga diskon"
+          },
+          {
+            "name": "availability",
+            "type": "VARCHAR(50)",
+            "description": "Ketersediaan stok"
+          },
+          {
+            "name": "condition",
+            "type": "VARCHAR(50)",
+            "description": "Kondisi produk"
+          },
+          {
+            "name": "link",
+            "type": "TEXT",
+            "description": "URL halaman produk"
+          },
+          {
+            "name": "additional_image_links",
+            "type": "JSONB",
+            "description": "Gambar tambahan"
+          },
+          {
+            "name": "mpn",
+            "type": "VARCHAR(100)",
+            "description": "Manufacturer Part Number"
+          },
+          {
+            "name": "gtin",
+            "type": "VARCHAR(100)",
+            "description": "Global Trade Item Number"
+          },
+          {
+            "name": "google_product_category",
+            "type": "VARCHAR(255)",
+            "description": "Kategori Google"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal diperbarui",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "last_synced_at",
+            "type": "TIMESTAMP",
+            "description": "Sinkronisasi terakhir"
+          },
+          {
+            "name": "custom_label_0",
+            "type": "VARCHAR(255)",
+            "description": "Label khusus"
+          },
+          {
+            "name": "custom_number_0",
+            "type": "DECIMAL(15,2)",
+            "description": "Nilai numerik khusus"
+          },
+          {
+            "name": "custom_data",
+            "type": "JSONB",
+            "description": "Data tambahan"
+          },
+          {
+            "name": "sku",
+            "type": "VARCHAR(100)",
+            "description": "Unique stock-keeping identifier for a product/variant."
+          },
+          {
+            "name": "inventory_quantity",
+            "type": "INTEGER",
+            "description": "Physical on-hand quantity for this product/variant.",
+            "nullable": false,
+            "default": 0
+          }
+        ],
+        "indexes": [
+          "item_group_id",
+          "title",
+          "brand",
+          "product_type",
+          "availability",
+          "gtin",
+          "mpn"
+        ],
+        "constraints": [
+          "sku must be unique when provided",
+          "inventory_quantity must be greater than or equal to zero"
+        ]
+      },
+      "customers": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "email",
+            "type": "VARCHAR(255)",
+            "description": "Email pelanggan",
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "name": "full_name",
+            "type": "VARCHAR(255)",
+            "description": "Nama lengkap"
+          },
+          {
+            "name": "phone",
+            "type": "VARCHAR(30)",
+            "description": "Required normalized E.164 customer login phone; unique per customer.",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "avatar_url",
+            "type": "TEXT",
+            "description": "URL foto profil"
+          },
+          {
+            "name": "is_active",
+            "type": "BOOLEAN",
+            "description": "Status akun",
+            "nullable": false,
+            "default": true
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal diperbarui",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "whatsapp_opt_in",
+            "type": "BOOLEAN",
+            "description": "Explicit customer consent to receive WhatsApp messages.",
+            "nullable": false,
+            "default": false
+          },
+          {
+            "name": "whatsapp_opt_in_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp when WhatsApp consent was recorded."
+          },
+          {
+            "name": "whatsapp_opt_in_source",
+            "type": "VARCHAR(100)",
+            "description": "Source/context where the customer granted WhatsApp consent."
+          }
+        ],
+        "indexes": [
+          "email",
+          "phone"
+        ]
+      },
+      "customer_credentials": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "unique": true,
+            "references": "customers.id"
+          },
+          {
+            "name": "password_hash",
+            "type": "TEXT",
+            "description": "Password hash server-side",
+            "nullable": false
+          },
+          {
+            "name": "password_updated_at",
+            "type": "TIMESTAMP",
+            "description": "Waktu perubahan password"
+          },
+          {
+            "name": "failed_attempts",
+            "type": "INTEGER",
+            "description": "Jumlah login gagal",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "locked_until",
+            "type": "TIMESTAMP",
+            "description": "Waktu berakhirnya penguncian akun"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal diperbarui",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "customer_id"
+        ]
+      },
+      "customer_sessions": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "references": "customers.id"
+          },
+          {
+            "name": "access_token_hash",
+            "type": "TEXT",
+            "description": "Hash access token",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "refresh_token_hash",
+            "type": "TEXT",
+            "description": "Hash refresh token",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "expires_at",
+            "type": "TIMESTAMP",
+            "description": "Masa berlaku access token",
+            "nullable": false
+          },
+          {
+            "name": "refresh_expires_at",
+            "type": "TIMESTAMP",
+            "description": "Masa berlaku refresh token",
+            "nullable": false
+          },
+          {
+            "name": "revoked_at",
+            "type": "TIMESTAMP",
+            "description": "Waktu sesi dicabut"
+          },
+          {
+            "name": "user_agent",
+            "type": "TEXT",
+            "description": "Informasi perangkat/browser"
+          },
+          {
+            "name": "ip_address",
+            "type": "INET",
+            "description": "Alamat IP"
+          },
+          {
+            "name": "last_used_at",
+            "type": "TIMESTAMP",
+            "description": "Aktivitas terakhir"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal sesi dibuat",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "customer_id",
+          "expires_at",
+          "refresh_expires_at"
+        ]
+      },
+      "password_reset_tokens": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "references": "customers.id"
+          },
+          {
+            "name": "token_hash",
+            "type": "TEXT",
+            "description": "Hash token pemulihan",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "expires_at",
+            "type": "TIMESTAMP",
+            "description": "Masa berlaku token",
+            "nullable": false
+          },
+          {
+            "name": "used_at",
+            "type": "TIMESTAMP",
+            "description": "Waktu token digunakan"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "channel",
+            "type": "VARCHAR(20)",
+            "description": "Password reset delivery channel.",
+            "nullable": false,
+            "default": "whatsapp",
+            "allowedValues": [
+              "whatsapp"
+            ]
+          },
+          {
+            "name": "destination_phone",
+            "type": "VARCHAR(30)",
+            "description": "Normalized destination phone for the reset message.",
+            "nullable": false
+          },
+          {
+            "name": "attempt_count",
+            "type": "INTEGER",
+            "description": "Number of verification attempts.",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "delivery_status",
+            "type": "VARCHAR(30)",
+            "description": "WhatsApp delivery state.",
+            "nullable": false,
+            "default": "queued",
+            "allowedValues": [
+              "queued",
+              "sent",
+              "delivered",
+              "failed"
+            ]
+          },
+          {
+            "name": "whatsapp_message_id",
+            "type": "VARCHAR(255)",
+            "description": "WhatsApp Cloud API message ID."
+          }
+        ],
+        "indexes": [
+          "customer_id",
+          "expires_at",
+          "destination_phone"
+        ]
+      },
+      "wishlists": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "references": "customers.id"
+          },
+          {
+            "name": "product_id",
+            "type": "UUID",
+            "description": "FK ke products.id",
+            "nullable": false,
+            "references": "products.id"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal ditambahkan",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "uniqueConstraints": [
+          "(customer_id, product_id)"
+        ],
+        "indexes": [
+          "customer_id",
+          "product_id"
+        ]
+      },
+      "carts": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "unique": true,
+            "references": "customers.id"
+          },
+          {
+            "name": "cart_items",
+            "type": "JSONB",
+            "description": "Daftar item keranjang",
+            "nullable": false,
+            "default": "[]"
+          },
+          {
+            "name": "currency",
+            "type": "VARCHAR(10)",
+            "description": "Mata uang keranjang",
+            "nullable": false,
+            "default": "MYR"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal diperbarui",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "customer_id"
+        ]
+      },
+      "orders": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "order_number",
+            "type": "VARCHAR(50)",
+            "description": "Nomor pesanan",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "FK ke customers.id",
+            "nullable": false,
+            "references": "customers.id"
+          },
+          {
+            "name": "status",
+            "type": "VARCHAR(50)",
+            "description": "Order lifecycle status; starts pending_confirmation until customer approves in WhatsApp Flow",
+            "nullable": false,
+            "default": "pending_confirmation"
+          },
+          {
+            "name": "payment_status",
+            "type": "VARCHAR(50)",
+            "description": "Payment is not processed by TRX Apps; only the selected payment method is stored",
+            "nullable": false,
+            "default": "not_processed"
+          },
+          {
+            "name": "fulfillment_status",
+            "type": "VARCHAR(50)",
+            "description": "Status pemenuhan",
+            "nullable": false,
+            "default": "unfulfilled"
+          },
+          {
+            "name": "currency",
+            "type": "VARCHAR(10)",
+            "description": "Mata uang",
+            "nullable": false,
+            "default": "MYR"
+          },
+          {
+            "name": "subtotal",
+            "type": "DECIMAL(15,2)",
+            "description": "Total sebelum biaya/diskon",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "discount_total",
+            "type": "DECIMAL(15,2)",
+            "description": "Total diskon",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "shipping_fee",
+            "type": "DECIMAL(15,2)",
+            "description": "Biaya pengiriman",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "tax_total",
+            "type": "DECIMAL(15,2)",
+            "description": "Total pajak",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "grand_total",
+            "type": "DECIMAL(15,2)",
+            "description": "Total akhir",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "order_items",
+            "type": "JSONB",
+            "description": "Snapshot item pesanan",
+            "nullable": false,
+            "default": "[]"
+          },
+          {
+            "name": "shipping_address",
+            "type": "JSONB",
+            "description": "Snapshot alamat pengiriman"
+          },
+          {
+            "name": "billing_address",
+            "type": "JSONB",
+            "description": "Snapshot alamat penagihan"
+          },
+          {
+            "name": "payment_method",
+            "type": "VARCHAR(100)",
+            "description": "Customer-selected payment method in TRX Apps; stored for reference only, no payment processing"
+          },
+          {
+            "name": "payment_reference",
+            "type": "VARCHAR(255)",
+            "description": "Referensi pembayaran"
+          },
+          {
+            "name": "notes",
+            "type": "TEXT",
+            "description": "Catatan pesanan"
+          },
+          {
+            "name": "placed_at",
+            "type": "TIMESTAMP",
+            "description": "Waktu pesanan dibuat"
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal dibuat",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Tanggal diperbarui",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "whatsapp_confirmation_status",
+            "type": "VARCHAR(30)",
+            "description": "WhatsApp Flow confirmation lifecycle status.",
+            "nullable": false,
+            "default": "pending",
+            "allowedValues": [
+              "pending",
+              "flow_sent",
+              "approved",
+              "rejected",
+              "expired",
+              "failed"
+            ]
+          },
+          {
+            "name": "whatsapp_confirmed_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp of verified customer approval in WhatsApp Flow"
+          },
+          {
+            "name": "whatsapp_flow_token_hash",
+            "type": "TEXT",
+            "description": "Hash of the one-time WhatsApp Flow token; never store the raw token."
+          },
+          {
+            "name": "whatsapp_flow_token_expires_at",
+            "type": "TIMESTAMP",
+            "description": "Expiry time for the one-time WhatsApp Flow token."
+          },
+          {
+            "name": "whatsapp_flow_message_id",
+            "type": "VARCHAR(255)",
+            "description": "WhatsApp Cloud API message ID used to deliver the order confirmation Flow."
+          },
+          {
+            "name": "whatsapp_confirmation_received_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp when the verified WhatsApp Flow response was received."
+          },
+          {
+            "name": "whatsapp_last_error",
+            "type": "TEXT",
+            "description": "Last WhatsApp delivery or confirmation processing error; do not store secrets."
+          },
+          {
+            "name": "shipping_address_id",
+            "type": "UUID",
+            "description": "Optional reference to the customer's selected address; immutable address snapshot remains in shipping_address."
+          },
+          {
+            "name": "order_expires_at",
+            "type": "TIMESTAMP",
+            "description": "Deadline for WhatsApp confirmation and inventory reservation."
+          },
+          {
+            "name": "tracking_number",
+            "type": "VARCHAR(100)",
+            "description": "Shipment tracking number."
+          },
+          {
+            "name": "carrier_name",
+            "type": "VARCHAR(100)",
+            "description": "Carrier/provider display name."
+          },
+          {
+            "name": "carrier_tracking_url",
+            "type": "TEXT",
+            "description": "External carrier tracking URL."
+          },
+          {
+            "name": "shipped_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp shipment was dispatched."
+          },
+          {
+            "name": "delivered_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp delivery was completed."
+          }
+        ],
+        "indexes": [
+          "order_number",
+          "customer_id",
+          "status",
+          "payment_status",
+          "placed_at",
+          "whatsapp_confirmation_status",
+          "whatsapp_flow_token_expires_at",
+          "whatsapp_flow_message_id"
+        ]
+      },
+      "whatsapp_events": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "provider_event_id",
+            "type": "VARCHAR(255)",
+            "description": "Stable provider event/message identifier used for webhook deduplication.",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "event_type",
+            "type": "VARCHAR(100)",
+            "description": "WhatsApp webhook event type.",
+            "nullable": false
+          },
+          {
+            "name": "message_id",
+            "type": "VARCHAR(255)",
+            "description": "WhatsApp message ID when present."
+          },
+          {
+            "name": "phone_number_id",
+            "type": "VARCHAR(100)",
+            "description": "Business phone number ID that received the event."
+          },
+          {
+            "name": "wa_id",
+            "type": "VARCHAR(50)",
+            "description": "WhatsApp sender ID/phone identity when present."
+          },
+          {
+            "name": "order_id",
+            "type": "UUID",
+            "description": "Associated TRX Apps order.",
+            "references": "orders.id"
+          },
+          {
+            "name": "raw_payload",
+            "type": "JSONB",
+            "description": "Minimized verified event payload required for processing."
+          },
+          {
+            "name": "processing_status",
+            "type": "VARCHAR(30)",
+            "description": "Event processing state.",
+            "nullable": false,
+            "default": "received",
+            "allowedValues": [
+              "received",
+              "processing",
+              "processed",
+              "ignored",
+              "failed"
+            ]
+          },
+          {
+            "name": "attempt_count",
+            "type": "INTEGER",
+            "description": "Number of processing attempts.",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "received_at",
+            "type": "TIMESTAMP",
+            "description": "Webhook receipt time.",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "processed_at",
+            "type": "TIMESTAMP",
+            "description": "Successful or terminal processing time."
+          },
+          {
+            "name": "last_error",
+            "type": "TEXT",
+            "description": "Last processing error without secrets."
+          }
+        ],
+        "indexes": [
+          "provider_event_id",
+          "message_id",
+          "order_id",
+          "processing_status",
+          "received_at"
+        ]
+      },
+      "whatsapp_outbox": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "event_key",
+            "type": "VARCHAR(255)",
+            "description": "Unique idempotency key for the intended outbound message.",
+            "nullable": false,
+            "unique": true
+          },
+          {
+            "name": "order_id",
+            "type": "UUID",
+            "description": "Associated TRX Apps order.",
+            "references": "orders.id"
+          },
+          {
+            "name": "recipient_phone",
+            "type": "VARCHAR(50)",
+            "description": "Normalized recipient WhatsApp phone number.",
+            "nullable": false
+          },
+          {
+            "name": "message_type",
+            "type": "VARCHAR(50)",
+            "description": "Outbound message purpose.",
+            "nullable": false,
+            "allowedValues": [
+              "order_flow",
+              "order_approved",
+              "order_rejected",
+              "password_reset",
+              "generic_notification"
+            ]
+          },
+          {
+            "name": "payload",
+            "type": "JSONB",
+            "description": "WhatsApp Cloud API message payload.",
+            "nullable": false
+          },
+          {
+            "name": "status",
+            "type": "VARCHAR(30)",
+            "description": "Outbox delivery state.",
+            "nullable": false,
+            "default": "queued",
+            "allowedValues": [
+              "queued",
+              "sending",
+              "sent",
+              "failed",
+              "cancelled"
+            ]
+          },
+          {
+            "name": "attempt_count",
+            "type": "INTEGER",
+            "description": "Number of send attempts.",
+            "nullable": false,
+            "default": 0
+          },
+          {
+            "name": "available_at",
+            "type": "TIMESTAMP",
+            "description": "Earliest time this message may be sent.",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "provider_message_id",
+            "type": "VARCHAR(255)",
+            "description": "WhatsApp Cloud API message ID returned after send."
+          },
+          {
+            "name": "sent_at",
+            "type": "TIMESTAMP",
+            "description": "Successful API acceptance time."
+          },
+          {
+            "name": "last_error",
+            "type": "TEXT",
+            "description": "Last send error without credentials or secrets."
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Record creation time.",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Record update time.",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "Customer recipient when message is not associated with an order."
+          },
+          {
+            "name": "password_reset_token_id",
+            "type": "UUID",
+            "description": "Associated password reset token, if applicable."
+          }
+        ],
+        "indexes": [
+          "event_key",
+          "order_id",
+          "status",
+          "available_at",
+          "provider_message_id",
+          "customer_id",
+          "password_reset_token_id"
+        ]
+      },
+      "customer_addresses": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "customer_id",
+            "type": "UUID",
+            "description": "Owner customer.",
+            "nullable": false,
+            "references": "customers.id"
+          },
+          {
+            "name": "label",
+            "type": "VARCHAR(50)",
+            "description": "Customer label such as Home or Office.",
+            "nullable": false
+          },
+          {
+            "name": "recipient_name",
+            "type": "VARCHAR(255)",
+            "description": "Recipient full name.",
+            "nullable": false
+          },
+          {
+            "name": "phone",
+            "type": "VARCHAR(30)",
+            "description": "Recipient contact phone in normalized international format.",
+            "nullable": false
+          },
+          {
+            "name": "address_line_1",
+            "type": "TEXT",
+            "description": "Primary street/building address.",
+            "nullable": false
+          },
+          {
+            "name": "address_line_2",
+            "type": "TEXT",
+            "description": "Additional address details.",
+            "nullable": true
+          },
+          {
+            "name": "city",
+            "type": "VARCHAR(100)",
+            "description": "City or locality.",
+            "nullable": false
+          },
+          {
+            "name": "state",
+            "type": "VARCHAR(100)",
+            "description": "State or territory.",
+            "nullable": false
+          },
+          {
+            "name": "postcode",
+            "type": "VARCHAR(20)",
+            "description": "Postal code.",
+            "nullable": false
+          },
+          {
+            "name": "country_code",
+            "type": "CHAR(2)",
+            "description": "ISO 3166-1 alpha-2 country code; Malaysia default MY.",
+            "nullable": false,
+            "default": "MY"
+          },
+          {
+            "name": "delivery_instructions",
+            "type": "TEXT",
+            "description": "Optional delivery instructions.",
+            "nullable": true
+          },
+          {
+            "name": "is_default",
+            "type": "BOOLEAN",
+            "description": "Whether this is the customer's default shipping address.",
+            "nullable": false,
+            "default": false
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Creation timestamp.",
+            "nullable": false,
+            "default": "now()"
+          },
+          {
+            "name": "updated_at",
+            "type": "TIMESTAMP",
+            "description": "Last update timestamp.",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "customer_id",
+          "customer_id, is_default"
+        ],
+        "constraints": [
+          "At most one is_default=true row per customer using a partial unique index.",
+          "All address CRUD operations verify customer ownership in the Edge Function."
+        ]
+      },
+      "inventory_reservations": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "order_id",
+            "type": "UUID",
+            "description": "Associated order.",
+            "nullable": false,
+            "references": "orders.id"
+          },
+          {
+            "name": "product_id",
+            "type": "UUID",
+            "description": "Reserved product/variant.",
+            "nullable": false,
+            "references": "products.id"
+          },
+          {
+            "name": "quantity",
+            "type": "INTEGER",
+            "description": "Reserved quantity.",
+            "nullable": false
+          },
+          {
+            "name": "status",
+            "type": "VARCHAR(30)",
+            "description": "Reservation lifecycle.",
+            "nullable": false,
+            "default": "reserved",
+            "allowedValues": [
+              "reserved",
+              "committed",
+              "released",
+              "expired"
+            ]
+          },
+          {
+            "name": "expires_at",
+            "type": "TIMESTAMP",
+            "description": "Reservation expiry.",
+            "nullable": false
+          },
+          {
+            "name": "committed_at",
+            "type": "TIMESTAMP",
+            "description": "When reserved quantity was deducted from physical stock.",
+            "nullable": true
+          },
+          {
+            "name": "released_at",
+            "type": "TIMESTAMP",
+            "description": "When reservation was released.",
+            "nullable": true
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Creation timestamp.",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "order_id",
+          "product_id",
+          "status",
+          "expires_at"
+        ],
+        "constraints": [
+          "quantity must be greater than zero.",
+          "One active reservation per order and product.",
+          "Stock reservation and order creation must be atomic.",
+          "Use row locking/conditional updates to prevent overselling."
+        ]
+      },
+      "order_tracking_events": {
+        "primaryKey": "id",
+        "fields": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "description": "Primary Key",
+            "primaryKey": true,
+            "nullable": false,
+            "default": "gen_random_uuid()"
+          },
+          {
+            "name": "order_id",
+            "type": "UUID",
+            "description": "Associated customer order.",
+            "nullable": false,
+            "references": "orders.id"
+          },
+          {
+            "name": "source_event_id",
+            "type": "VARCHAR(255)",
+            "description": "External provider event identifier for deduplication.",
+            "nullable": true,
+            "unique": true
+          },
+          {
+            "name": "status",
+            "type": "VARCHAR(50)",
+            "description": "Shipment status.",
+            "nullable": false,
+            "allowedValues": [
+              "processing",
+              "preparing",
+              "shipped",
+              "in_transit",
+              "out_for_delivery",
+              "delivered",
+              "exception",
+              "returned"
+            ]
+          },
+          {
+            "name": "description",
+            "type": "TEXT",
+            "description": "Customer-facing tracking event description.",
+            "nullable": false
+          },
+          {
+            "name": "location",
+            "type": "VARCHAR(255)",
+            "description": "Shipment event location.",
+            "nullable": true
+          },
+          {
+            "name": "occurred_at",
+            "type": "TIMESTAMP",
+            "description": "Timestamp supplied by the carrier/provider.",
+            "nullable": false
+          },
+          {
+            "name": "created_at",
+            "type": "TIMESTAMP",
+            "description": "Record creation timestamp.",
+            "nullable": false,
+            "default": "now()"
+          }
+        ],
+        "indexes": [
+          "order_id",
+          "occurred_at",
+          "status"
+        ],
+        "constraints": [
+          "Only trusted server-side integration may insert/update tracking events; customers may read only through ownership-checked Edge Function."
+        ]
+      }
+    },
+    "primaryKeyType": "UUID",
+    "relationships": [
+      {
+        "from": "customer_credentials.customer_id",
+        "to": "customers.id",
+        "type": "one-to-one"
+      },
+      {
+        "from": "customer_sessions.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "password_reset_tokens.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "wishlists.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "wishlists.product_id",
+        "to": "products.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "carts.customer_id",
+        "to": "customers.id",
+        "type": "one-to-one"
+      },
+      {
+        "from": "orders.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "whatsapp_events.order_id",
+        "to": "orders.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "whatsapp_outbox.order_id",
+        "to": "orders.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "customer_addresses.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "inventory_reservations.order_id",
+        "to": "orders.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "inventory_reservations.product_id",
+        "to": "products.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "order_tracking_events.order_id",
+        "to": "orders.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "orders.shipping_address_id",
+        "to": "customer_addresses.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "whatsapp_outbox.customer_id",
+        "to": "customers.id",
+        "type": "many-to-one"
+      },
+      {
+        "from": "whatsapp_outbox.password_reset_token_id",
+        "to": "password_reset_tokens.id",
+        "type": "many-to-one"
+      }
+    ],
+    "migrationNotes": [
+      "customers.email changes from NOT NULL to nullable; unique constraint remains for non-null values.",
+      "customers.phone becomes NOT NULL and unique after normalizing existing values to E.164 and resolving duplicates.",
+      "Move customers.default_shipping_address JSONB data into customer_addresses before dropping the legacy column.",
+      "Add inventory_quantity and sku to products; populate reliable stock values before enabling order reservations.",
+      "Add new tables customer_addresses, inventory_reservations and order_tracking_events with UUID primary keys.",
+      "Add password-reset WhatsApp metadata and whatsapp_outbox customer/reset references.",
+      "Existing order address JSONB remains as immutable historical snapshots.",
+      "All custom-session private access remains server-side; Supabase Auth is not enabled."
+    ]
+  },
+  "storage": {
+    "provider": "supabase-storage",
+    "productImages": true
+  },
+  "localization": {
+    "interfaceLanguage": "English",
+    "defaultLocale": "en-MY",
+    "supportedLocales": [
+      "en-MY"
+    ],
+    "contentLanguage": "English"
+  },
+  "appFlow": {
+    "entry": "AppLaunch",
+    "steps": [
+      {
+        "id": "app-launch",
+        "screen": "Splash",
+        "action": "Start application"
+      },
+      {
+        "id": "initialize-app",
+        "action": "Initialize application configuration and services"
+      },
+      {
+        "id": "restore-session",
+        "action": "Restore and validate customer session",
+        "onValid": "AccountDashboard",
+        "onInvalid": "Home"
+      },
+      {
+        "id": "browse-catalog",
+        "screens": [
+          "Home",
+          "Shop",
+          "Search",
+          "ProductDetail"
+        ],
+        "access": "guest-and-authenticated"
+      },
+      {
+        "id": "add-to-bag",
+        "action": "Add selected product and variant to Bag",
+        "access": "guest-and-authenticated",
+        "guestPersistence": "local-storage",
+        "authenticatedPersistence": "supabase-carts"
+      },
+      {
+        "id": "open-bag",
+        "screen": "Bag",
+        "access": "guest-and-authenticated"
+      },
+      {
+        "id": "checkout-gate",
+        "action": "Select Checkout",
+        "condition": "valid-customer-session-required",
+        "onAuthenticated": "Checkout",
+        "onGuest": "Login"
+      },
+      {
+        "id": "resume-checkout",
+        "action": "After successful login or registration, merge guest Bag and resume intended Checkout action",
+        "destination": "Checkout"
+      },
+      {
+        "id": "wishlist-gate",
+        "screen": "Wishlist",
+        "access": "authenticated-only",
+        "onGuest": "Login"
+      },
+      {
+        "id": "account-gate",
+        "screen": "Account",
+        "access": "authenticated-only",
+        "onGuest": "Login"
+      }
+    ],
+    "navigation": {
+      "type": "bottom-tab",
+      "items": [
+        "Home",
+        "Shop",
+        "Search",
+        "Bag",
+        "Account"
+      ]
+    },
+    "accessRules": {
+      "guest": [
+        "Home",
+        "Shop",
+        "Search",
+        "ProductDetail",
+        "Bag",
+        "AddToBag"
+      ],
+      "authenticated": [
+        "Wishlist",
+        "Checkout",
+        "AccountDashboard",
+        "OrderHistory",
+        "OrderDetail"
+      ]
+    },
+    "guestBag": {
+      "persistence": "local-storage",
+      "mergeOnAuthentication": true,
+      "mergeStrategy": "merge-by-product-and-variant",
+      "validateCurrentPriceAndAvailabilityBeforeCheckout": true
+    },
+    "returnToIntendedDestinationAfterAuthentication": true
+  },
+  "authFlow": {
+    "provider": "custom",
+    "supabaseAuth": false,
+    "entry": "PhoneCheck",
+    "screens": [
+      "PhoneCheck",
+      "Login",
+      "Register",
+      "ForgotPassword",
+      "ResetPassword",
+      "AccountDashboard"
+    ],
+    "steps": [
+      {
+        "id": "phone-check",
+        "screen": "PhoneCheck",
+        "fields": [
+          {
+            "name": "phone",
+            "type": "phone",
+            "required": true
+          }
+        ],
+        "actions": [
+          {
+            "name": "checkBtn",
+            "action": "Check whether the normalized phone number belongs to an existing customer"
+          }
+        ],
+        "destination": {
+          "phoneFound": "Login",
+          "phoneNotFound": "Register"
+        },
+        "implementation": "Normalize the phone number and look up customers.phone through a Supabase Edge Function; do not send OTP or SMS.",
+        "lookup": {
+          "source": "customers",
+          "field": "phone",
+          "method": "normalized-exact-match",
+          "otpRequired": false,
+          "smsRequired": false
+        }
+      },
+      {
+        "id": "login",
+        "screen": "Login",
+        "condition": "phone-found",
+        "fields": [
+          {
+            "name": "phone",
+            "type": "phone",
+            "required": true,
+            "readOnly": true,
+            "valueFrom": "PhoneCheck.phone"
+          },
+          {
+            "name": "password",
+            "type": "password",
+            "required": true
+          }
+        ],
+        "actions": [
+          {
+            "name": "loginBtn",
+            "action": "Authenticate customer using phone and password through a Supabase Edge Function"
+          }
+        ],
+        "onSuccess": "CreateSession",
+        "onFailure": "ShowAuthenticationError"
+      },
+      {
+        "id": "register",
+        "screen": "Register",
+        "condition": "phone-not-found",
+        "fields": [
+          {
+            "name": "phone",
+            "type": "phone",
+            "required": true,
+            "readOnly": true,
+            "valueFrom": "PhoneCheck.phone"
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "password",
+            "type": "password",
+            "required": true
+          },
+          {
+            "name": "verify_password",
+            "type": "password",
+            "required": true,
+            "validation": "must-match-password"
+          },
+          {
+            "name": "email",
+            "type": "email",
+            "required": false,
+            "nullable": true
+          }
+        ],
+        "actions": [
+          {
+            "name": "registerBtn",
+            "action": "Create customer and server-side password hash through a Supabase Edge Function"
+          }
+        ],
+        "validation": [
+          "password-required",
+          "verify_password-must-match-password"
+        ],
+        "onSuccess": "CreateSession",
+        "onFailure": "ShowRegistrationError",
+        "phoneHandling": "Use the normalized phone number already checked by PhoneCheck; no OTP or additional phone verification.",
+        "dataContract": {
+          "phone": "required-normalized-E.164",
+          "full_name": "required",
+          "email": "optional-nullable-unique-when-present",
+          "password": "required",
+          "verify_password": "required-match"
+        }
+      },
+      {
+        "id": "create-session",
+        "action": "Issue access and refresh tokens; store token hashes server-side; securely persist client session",
+        "destination": "ResumeIntendedDestinationOrAccountDashboard"
+      },
+      {
+        "id": "forgot-password",
+        "screen": "ForgotPassword",
+        "action": "Request a WhatsApp password-reset code using phone; return neutral response regardless of account existence."
+      },
+      {
+        "id": "verify-reset-token",
+        "action": "Validate one-time WhatsApp reset code hash, expiry, attempt limit and unused status server-side."
+      },
+      {
+        "id": "reset-password",
+        "screen": "ResetPassword",
+        "action": "Update password hash after valid WhatsApp code; mark code used and revoke all active sessions."
+      },
+      {
+        "id": "logout",
+        "action": "Revoke current session server-side and clear client session",
+        "destination": "Home"
+      },
+      {
+        "id": "refresh-session",
+        "action": "Validate refresh token and rotate tokens server-side"
+      }
+    ],
+    "protectedActions": {
+      "checkout": true,
+      "wishlist": true,
+      "accountDashboard": true,
+      "orderHistory": true,
+      "orderDetail": true
+    },
+    "postAuthentication": {
+      "preserveIntendedDestination": true,
+      "mergeGuestBag": true
+    },
+    "security": {
+      "passwordHashing": "server-side",
+      "plaintextPasswordStorage": false,
+      "tokenHashing": "server-side",
+      "credentialAndSessionTablesClientAccess": false,
+      "sensitiveOperations": "supabase-edge-functions",
+      "phoneLookup": "server-side-edge-function",
+      "phoneNormalization": "normalize-before-lookup-and-registration"
+    },
+    "registrationPhoneVerification": {
+      "status": "not-required",
+      "required": false,
+      "method": "database-lookup-only",
+      "otp": false,
+      "sms": false,
+      "lookup": {
+        "source": "customers",
+        "field": "phone",
+        "implementation": "supabase-edge-function",
+        "normalization": "normalize-before-lookup-and-registration",
+        "result": {
+          "phoneFound": "Login",
+          "phoneNotFound": "Register"
+        }
+      },
+      "note": "Phone number existence is checked against the customers table only. No OTP, SMS verification, or separate phone verification step is required."
+    },
+    "passwordRecovery": {
+      "channel": "whatsapp",
+      "codeStorage": "hash-only",
+      "codeLifetimeMinutes": 10,
+      "maximumAttempts": 5,
+      "maximumRequestsPer15Minutes": 3,
+      "neutralRequestResponse": true,
+      "otpForRegistration": false,
+      "otpForLogin": false
+    },
+    "edgeFunctionSequence": [
+      "check-customer-phone",
+      "register-customer",
+      "login-customer",
+      "manage-customer-session",
+      "manage-password-reset",
+      "manage-customer-account",
+      "manage-customer-commerce"
+    ]
+  },
+  "orderFlow": {
+    "entry": "BagCheckout",
+    "steps": [
+      {
+        "id": "review-bag",
+        "screen": "Bag",
+        "access": "guest-and-authenticated"
+      },
+      {
+        "id": "checkout-authentication-gate",
+        "condition": "valid-customer-session-required",
+        "onGuest": "LoginOrRegister",
+        "onAuthenticated": "Checkout"
+      },
+      {
+        "id": "restore-bag",
+        "action": "Merge guest Bag into customer Bag after authentication and validate items"
+      },
+      {
+        "id": "shipping-address",
+        "screen": "CheckoutShippingAddress",
+        "action": "Select or enter shipping address"
+      },
+      {
+        "id": "order-summary",
+        "screen": "CheckoutOrderSummary",
+        "action": "Calculate subtotal, discounts, shipping fee, taxes and grand total"
+      },
+      {
+        "id": "validate-order",
+        "action": "Revalidate product price, variant and inventory server-side",
+        "onUnavailable": "ReturnToBag",
+        "onValid": "PaymentMethod"
+      },
+      {
+        "id": "payment-method",
+        "screen": "CheckoutPayment",
+        "action": "Select one payment method in TRX Apps; selection is informational and stored with the order only",
+        "methods": [
+          {
+            "label": "Cash (Tunai) – MYR (Ringgit Malaysia)",
+            "value": "cash"
+          },
+          {
+            "label": "DuitNow QR",
+            "value": "duitnow_qr"
+          },
+          {
+            "label": "Touch 'n Go eWallet",
+            "value": "tng_ewallet"
+          },
+          {
+            "label": "FPX Online Banking",
+            "value": "fpx"
+          },
+          {
+            "label": "GrabPay",
+            "value": "grabpay"
+          },
+          {
+            "label": "ShopeePay",
+            "value": "shopeepay"
+          },
+          {
+            "label": "Apple Pay",
+            "value": "apple_pay"
+          }
+        ]
+      },
+      {
+        "id": "place-order",
+        "action": "Create and save the order in Supabase when Place Order is tapped; generate order UUID and order number; save immutable item and address snapshots, selected payment method and totals",
+        "initialStatus": "pending_confirmation",
+        "initialPaymentStatus": "not_processed",
+        "onSuccess": "OpenWhatsAppOrder"
+      },
+      {
+        "id": "open-whatsapp-order",
+        "action": "Open WhatsApp using a click-to-chat link with the store WhatsApp number and a prefilled message containing the order number/order ID; customer sends the message to initiate the WhatsApp conversation",
+        "destination": "WhatsAppIncomingMessage"
+      },
+      {
+        "id": "whatsapp-incoming-message",
+        "action": "WhatsApp Cloud API webhook receives the customer's incoming order message, validates the order reference and customer association, then sends the order confirmation WhatsApp Flow",
+        "destination": "WhatsAppOrderConfirmationFlow"
+      },
+      {
+        "id": "whatsapp-order-confirmation-flow",
+        "action": "Show order summary and request customer approval or rejection through WhatsApp Flow; validate the Flow response and order ownership server-side",
+        "onApproved": "ConfirmOrder",
+        "onRejected": "RejectOrder"
+      },
+      {
+        "id": "confirm-order",
+        "action": "Atomically update order status to processing after verified customer approval; keep payment_status as not_processed; send order confirmation notification to the customer using WhatsApp Cloud API",
+        "destination": "OrderConfirmation"
+      },
+      {
+        "id": "reject-order",
+        "action": "Update order status to cancelled after verified customer rejection; keep payment_status as not_processed; send cancellation notification using WhatsApp Cloud API"
+      },
+      {
+        "id": "fulfillment",
+        "transitions": [
+          "processing",
+          "shipped",
+          "delivered"
+        ],
+        "trackable": true
+      },
+      {
+        "id": "cancel-or-refund",
+        "transitions": [
+          "cancelled",
+          "refunded"
+        ],
+        "subjectToStorePolicy": true
+      }
+    ],
+    "requirements": {
+      "customerAuthenticationRequired": true,
+      "guestCheckout": false,
+      "serverSidePriceAndInventoryValidation": true,
+      "orderItemsSnapshot": true,
+      "shippingAddressSnapshot": true,
+      "billingAddressSnapshot": true,
+      "paymentProcessingEnabled": false,
+      "paymentGatewayIntegration": false,
+      "paymentMethodSelectionOnly": true,
+      "paymentMethodStoredWithOrder": true,
+      "orderSavedBeforeWhatsApp": true,
+      "whatsappCustomerMustSendPrefilledMessage": true,
+      "whatsappFlowApprovalRequiredBeforeProcessing": true,
+      "verifiedWebhookAndFlowResponse": true,
+      "idempotentOrderConfirmation": true,
+      "dynamicWhatsAppFlowEndpoint": true,
+      "webhookSignatureVerification": true,
+      "webhookEventDeduplication": true,
+      "oneTimeExpiringFlowToken": true,
+      "encryptedFlowDataExchange": true,
+      "outboundMessageOutbox": true,
+      "whatsappEventLedger": true,
+      "atomicOrderConfirmation": true,
+      "approvedTemplateFallbackOutsideCustomerServiceWindow": true,
+      "customerOptInRequired": true,
+      "inventoryReservation": true,
+      "inventoryReservationAtomic": true,
+      "customerAddressBook": true
+    },
+    "orderStatuses": [
+      "pending_confirmation",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+      "refunded"
+    ],
+    "paymentStatuses": [
+      "not_processed"
+    ],
+    "fulfillmentStatuses": [
+      "unfulfilled",
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled"
+    ],
+    "whatsapp": {
+      "provider": "WhatsApp Cloud API",
+      "initiation": "Customer opens click-to-chat URL with prefilled order reference and manually sends the message; opening the link alone does not trigger a webhook.",
+      "inboundWebhook": "whatsapp-webhook verifies Meta signature, deduplicates the inbound event, associates sender and order, then invokes send-order-flow.",
+      "flow": "Send WhatsApp Flow after validating the incoming order reference",
+      "responseWebhook": "Verify and process the WhatsApp Flow completion response",
+      "approval": "Atomically transition pending_confirmation to processing, mark WhatsApp confirmation approved, then enqueue confirmation notification.",
+      "rejection": "Atomically transition pending_confirmation to cancelled, mark WhatsApp confirmation rejected, then enqueue cancellation notification.",
+      "secrets": "Store WhatsApp access token, phone number ID, app secret and webhook verification token in Supabase Edge Function secrets; never commit secrets to App.json or frontend",
+      "security": [
+        "Verify webhook authenticity",
+        "Validate order number and customer phone association",
+        "Prevent duplicate Flow submissions from applying multiple transitions",
+        "Use server-side status transition validation"
+      ],
+      "architecture": "dynamic-flow-endpoint",
+      "flowDelivery": "send-order-flow validates customer/order ownership and pending status, issues a hashed one-time token, queues and sends the Flow through WhatsApp Cloud API.",
+      "dynamicEndpoint": "whatsapp-flow-endpoint decrypts Meta encrypted requests, validates token and order state, serves authoritative dynamic order data, and encrypts responses.",
+      "completion": "WhatsApp webhook receives the Native Flow completion reply and invokes process-order-confirmation.",
+      "idempotency": "Deduplicate inbound provider events and outbound messages using whatsapp_events.provider_event_id and whatsapp_outbox.event_key.",
+      "sessionWindow": "Send service messages/interactive Flow within the active 24-hour customer service window; outside it, use an eligible approved message template and enforce opt-in.",
+      "endpointSecurity": [
+        "HTTPS",
+        "Meta X-Hub-Signature-256 HMAC-SHA256 validation for webhook POST",
+        "RSA-2048/AES-GCM Flow endpoint encryption",
+        "One-time expiring flow_token stored as hash",
+        "Sender/order ownership validation",
+        "Atomic order state transition",
+        "Webhook and outbox idempotency"
+      ],
+      "outboundDelivery": "All outbound WhatsApp messages are enqueued in whatsapp_outbox and delivered by process-whatsapp-outbox."
+    },
+    "whatsappConfirmationStatuses": [
+      "pending",
+      "flow_sent",
+      "approved",
+      "rejected",
+      "expired",
+      "failed"
+    ],
+    "edgeFunctionSequence": [
+      "create-order",
+      "whatsapp-webhook",
+      "send-order-flow",
+      "whatsapp-flow-endpoint",
+      "process-order-confirmation",
+      "process-whatsapp-outbox",
+      "process-order-expirations"
+    ],
+    "orderExpiry": {
+      "confirmationWindowMinutes": 60,
+      "expiryWorker": "process-order-expirations",
+      "releaseInventoryOnExpiry": true
+    },
+    "inventoryReservation": {
+      "table": "inventory_reservations",
+      "reservationStatus": [
+        "reserved",
+        "committed",
+        "released",
+        "expired"
+      ],
+      "onApproval": "deduct physical inventory and mark reservation committed atomically",
+      "onRejectionOrExpiry": "release reservation without deducting physical inventory"
+    }
+  },
+  "screenFlow": {
+    "entry": "AppLaunch",
+    "groups": {
+      "mainNavigation": [
+        "Home",
+        "Shop",
+        "Search",
+        "Bag",
+        "Account"
+      ],
+      "product": [
+        "ProductDetail"
+      ],
+      "authentication": [
+        "PhoneCheck",
+        "Login",
+        "Register",
+        "ForgotPassword",
+        "ResetPassword"
+      ],
+      "checkout": [
+        "CheckoutShippingAddress",
+        "CheckoutOrderSummary",
+        "CheckoutPayment",
+        "PaymentProcessing",
+        "OrderConfirmation"
+      ],
+      "customerAccount": [
+        "AccountDashboard",
+        "Profile",
+        "AddressBook",
+        "Wishlist",
+        "OrderHistory",
+        "OrderDetail"
+      ],
+      "order": [
+        "OrderConfirmation",
+        "OrderTracking",
+        "OrderPaymentRetry"
+      ]
+    },
+    "navigation": {
+      "type": "bottom-tab",
+      "items": [
+        "Home",
+        "Shop",
+        "Search",
+        "Bag",
+        "Account"
+      ],
+      "mainNavigationScreens": [
+        "Home",
+        "Shop",
+        "Search",
+        "Bag",
+        "Account"
+      ]
+    },
+    "transitions": [
+      {
+        "from": "AppLaunch",
+        "to": "Home",
+        "condition": "initialization-complete-and-no-restored-session"
+      },
+      {
+        "from": "AppLaunch",
+        "to": "AccountDashboard",
+        "condition": "valid-customer-session-restored"
+      },
+      {
+        "from": [
+          "Home",
+          "Shop",
+          "Search"
+        ],
+        "to": "ProductDetail",
+        "action": "SelectProduct"
+      },
+      {
+        "from": "ProductDetail",
+        "to": "Bag",
+        "action": "AddToBag",
+        "access": "guest-and-authenticated"
+      },
+      {
+        "from": "Bag",
+        "to": "CheckoutShippingAddress",
+        "action": "Checkout",
+        "condition": "authenticated"
+      },
+      {
+        "from": "Bag",
+        "to": "PhoneCheck",
+        "action": "Checkout",
+        "condition": "guest"
+      },
+      {
+        "from": "PhoneCheck",
+        "to": "Login",
+        "condition": "phone-found"
+      },
+      {
+        "from": "PhoneCheck",
+        "to": "Register",
+        "condition": "phone-not-found"
+      },
+      {
+        "from": [
+          "Login",
+          "Register"
+        ],
+        "to": "CheckoutShippingAddress",
+        "condition": "authentication-success-and-intended-destination-is-checkout"
+      },
+      {
+        "from": "CheckoutShippingAddress",
+        "to": "CheckoutOrderSummary",
+        "action": "Continue"
+      },
+      {
+        "from": "CheckoutOrderSummary",
+        "to": "CheckoutPayment",
+        "action": "ContinueToPayment"
+      },
+      {
+        "from": "CheckoutPayment",
+        "to": "PaymentProcessing",
+        "action": "PayNow"
+      },
+      {
+        "from": "PaymentProcessing",
+        "to": "OrderConfirmation",
+        "condition": "payment-success"
+      },
+      {
+        "from": "PaymentProcessing",
+        "to": "OrderPaymentRetry",
+        "condition": "payment-failure"
+      }
+    ],
+    "access": {
+      "guest": [
+        "Home",
+        "Shop",
+        "Search",
+        "ProductDetail",
+        "Bag",
+        "AddToBag",
+        "PhoneCheck",
+        "Login",
+        "Register"
+      ],
+      "authenticated": [
+        "Wishlist",
+        "CheckoutShippingAddress",
+        "CheckoutOrderSummary",
+        "CheckoutPayment",
+        "AccountDashboard",
+        "Profile",
+        "AddressBook",
+        "OrderHistory",
+        "OrderDetail",
+        "OrderTracking"
+      ]
+    },
+    "authenticationRedirect": {
+      "preserveIntendedDestination": true,
+      "resumeCheckoutAfterAuthentication": true
+    }
+  },
+  "uiComponentStructure": {
+    "globalComponents": {
+      "layout": [
+        "AppLayout",
+        "PageContainer",
+        "PageHeader",
+        "ScrollableContent",
+        "BottomNavigation",
+        "BottomAction"
+      ],
+      "ui": [
+        "Button",
+        "Input",
+        "ProductCard",
+        "Price",
+        "Loading",
+        "EmptyState"
+      ]
+    },
+    "layout": {
+      "hierarchy": [
+        "AppLayout",
+        "PageHeader",
+        "MainContent",
+        "BottomAction (conditional)",
+        "BottomNavigation (main navigation only)"
+      ],
+      "appLayout": {
+        "display": "flex",
+        "flexDirection": "column",
+        "height": "100%"
+      },
+      "mainContent": {
+        "flex": 1,
+        "minHeight": 0,
+        "scrollable": true,
+        "overflowY": "auto",
+        "scrollContainer": true
+      },
+      "flow": {
+        "positioning": "natural-document-flow",
+        "useFixedPosition": false,
+        "useAbsolutePosition": false,
+        "note": "PageHeader, MainContent, BottomAction, and BottomNavigation remain in the normal flex layout flow. MainContent is the only scrollable region."
+      }
+    },
+    "bottomAction": {
+      "component": "BottomAction",
+      "enabled": true,
+      "position": "natural-flow",
+      "behavior": "natural-flow-bottom-action",
+      "replaces": "BottomNavigation",
+      "secondaryAction": {
+        "enabled": true,
+        "required": false,
+        "behavior": "optional"
+      },
+      "safeArea": "respect-device-safe-area-through-padding",
+      "fullWidth": true,
+      "visibility": "only-on-screens-with-primary-action",
+      "contentInset": "not-required-bottom-action-is-outside-main-content",
+      "states": [
+        "default",
+        "loading",
+        "disabled",
+        "error"
+      ],
+      "usage": "Reusable shared component for each screen with a primary action",
+      "positioning": {
+        "mode": "natural-document-flow",
+        "fixed": false,
+        "absolute": false
+      }
+    },
+    "bottomNavigation": {
+      "component": "BottomNavigation",
+      "visibility": "main-navigation-screens-only-and-when-BottomAction-is-not-active",
+      "hiddenWhenBottomActionActive": true,
+      "items": [
+        "Home",
+        "Shop",
+        "Search",
+        "Bag",
+        "Account"
+      ],
+      "position": "natural-flow",
+      "positioning": {
+        "mode": "natural-document-flow",
+        "fixed": false,
+        "absolute": false
+      }
+    },
+    "screenComponents": {
+      "Home": [
+        "Hero",
+        "FeaturedProducts",
+        "ProductCard"
+      ],
+      "Shop": [
+        "CategoryFilter",
+        "Sort",
+        "ProductGrid"
+      ],
+      "Search": [
+        "SearchInput",
+        "SearchResults"
+      ],
+      "ProductDetail": [
+        "ImageGallery",
+        "ProductInfo",
+        "VariantSelector",
+        "BottomAction(AddToBag)"
+      ],
+      "Bag": [
+        "CartItem",
+        "QuantitySelector",
+        "OrderSubtotal",
+        "BottomAction(Checkout)"
+      ],
+      "PhoneCheck": [
+        "PhoneInput",
+        "BottomAction(Check)"
+      ],
+      "Login": [
+        "PhoneInput(readOnly)",
+        "PasswordInput",
+        "BottomAction(Login)"
+      ],
+      "Register": [
+        "PhoneInput(readOnly)",
+        "NameInput",
+        "PasswordInput",
+        "VerifyPasswordInput",
+        "BottomAction(Register)"
+      ],
+      "ForgotPassword": [
+        "PhoneInput",
+        "BottomAction(Submit)"
+      ],
+      "ResetPassword": [
+        "PasswordInput",
+        "VerifyPasswordInput",
+        "BottomAction(ResetPassword)"
+      ],
+      "CheckoutShippingAddress": [
+        "AddressSelector",
+        "AddressForm",
+        "BottomAction(Continue)"
+      ],
+      "CheckoutOrderSummary": [
+        "OrderItems",
+        "PriceSummary",
+        "BottomAction(ContinueToPayment)"
+      ],
+      "CheckoutPayment": [
+        "PaymentMethodSelector",
+        "BottomAction(PayNow)"
+      ],
+      "PaymentProcessing": [
+        "PaymentStatus",
+        "Loading"
+      ],
+      "OrderConfirmation": [
+        "OrderStatus",
+        "OrderSummary",
+        "BottomAction(ViewOrder)"
+      ],
+      "AccountDashboard": [
+        "ProfileSummary",
+        "AccountMenu"
+      ],
+      "Profile": [
+        "ProfileForm",
+        "BottomAction(SaveChanges)"
+      ],
+      "AddressBook": [
+        "AddressList",
+        "AddressForm",
+        "BottomAction(SaveAddress)"
+      ],
+      "Wishlist": [
+        "WishlistGrid",
+        "ProductCard"
+      ],
+      "OrderHistory": [
+        "OrderFilter",
+        "OrderCard"
+      ],
+      "OrderDetail": [
+        "OrderStatus",
+        "OrderItems",
+        "TrackingInfo",
+        "BottomAction(TrackOrder)"
+      ],
+      "OrderTracking": [
+        "OrderStatus",
+        "TrackingTimeline"
+      ],
+      "OrderPaymentRetry": [
+        "PaymentStatus",
+        "PaymentMethodSelector",
+        "BottomAction(RetryPayment)"
+      ]
+    },
+    "screenRules": {
+      "bottomActionReplacesBottomNavigation": true,
+      "bottomNavigationOnlyOnMainNavigationScreens": true,
+      "authenticationAndCheckoutUseDedicatedLayout": true,
+      "bottomActionDoesNotCoverScrollableContent": true,
+      "primaryActionSupportsLoadingDisabledAndErrorStates": true
+    }
+  },
+  "screenSpecifications": {
+    "version": "1.0",
+    "language": "en",
+    "sharedBehavior": {
+      "responsive": "mobile-first",
+      "currency": "MYR",
+      "priceDisplay": "format using en-MY locale",
+      "productAvailability": "show current availability and prevent unavailable items from being added to Bag",
+      "dataStates": [
+        "loading",
+        "success",
+        "empty",
+        "error",
+        "offline"
+      ],
+      "forms": "validate required fields inline and preserve user input when recoverable",
+      "navigation": "preserve intended destination through authentication",
+      "bottomAction": "use the shared fixed BottomAction on screens with a primary action; it replaces BottomNavigation while active and respects device safe areas",
+      "accessibility": "use semantic labels, keyboard support, visible focus, sufficient contrast, and accessible validation messages"
+    },
+    "screens": [
+      {
+        "id": "Home",
+        "group": "mainNavigation",
+        "purpose": "Introduce the store and surface featured products and promotions.",
+        "layout": [
+          "PageHeader",
+          "HeroBanner",
+          "FeaturedCollections",
+          "FeaturedProducts",
+          "RecentlyViewed"
+        ],
+        "data": [
+          "active hero content",
+          "featured products",
+          "featured collections"
+        ],
+        "interactions": [
+          "Open a featured collection in Shop",
+          "Open a product in ProductDetail",
+          "Navigate using BottomNavigation"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading hero and product content",
+          "empty featured sections are hidden or replaced with curated fallback",
+          "retry failed content loading"
+        ]
+      },
+      {
+        "id": "Shop",
+        "group": "mainNavigation",
+        "purpose": "Browse the first-party product catalog.",
+        "layout": [
+          "PageHeader",
+          "CategoryFilter",
+          "SortControl",
+          "FilterPanel",
+          "ProductGrid",
+          "PaginationOrLoadMore"
+        ],
+        "data": [
+          "products",
+          "product types",
+          "brands",
+          "availability",
+          "price ranges"
+        ],
+        "interactions": [
+          "Filter by product type, brand, price and availability",
+          "Sort products",
+          "Open ProductDetail",
+          "Clear filters"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading product grid",
+          "empty state when no products match filters",
+          "error with retry"
+        ]
+      },
+      {
+        "id": "Search",
+        "group": "mainNavigation",
+        "purpose": "Find products using a search query.",
+        "layout": [
+          "PageHeader",
+          "SearchInput",
+          "RecentSearches",
+          "SuggestedSearches",
+          "SearchResults"
+        ],
+        "data": [
+          "search query",
+          "matching products",
+          "recent searches"
+        ],
+        "interactions": [
+          "Submit query",
+          "Clear query",
+          "Select a recent or suggested search",
+          "Open ProductDetail"
+        ],
+        "bottomAction": null,
+        "states": [
+          "initial suggestions",
+          "loading results",
+          "no matching products",
+          "search error with retry"
+        ]
+      },
+      {
+        "id": "ProductDetail",
+        "group": "product",
+        "purpose": "Present complete product information and allow a customer or guest to add an available product to Bag.",
+        "layout": [
+          "ImageGallery",
+          "ProductTitle",
+          "Price",
+          "Availability",
+          "ProductDescription",
+          "ProductSpecifications",
+          "VariantSelector(conditional)",
+          "QuantitySelector",
+          "DeliveryInformation"
+        ],
+        "data": [
+          "product record",
+          "additional images",
+          "variant options when present",
+          "price and sale price",
+          "inventory and availability"
+        ],
+        "interactions": [
+          "Swipe or select gallery images",
+          "Select a variant only when variants exist",
+          "Choose quantity",
+          "Add selected product configuration to Bag",
+          "Open Wishlist action when authenticated; request login for guests if needed"
+        ],
+        "bottomAction": {
+          "label": "Add to Bag",
+          "action": "add-selected-product-to-bag",
+          "enabledWhen": "product-is-available-and-required-variant-selected"
+        },
+        "states": [
+          "loading product",
+          "product not found",
+          "unavailable product disables Add to Bag",
+          "variant selection required when applicable",
+          "adding state and confirmation",
+          "error with retry"
+        ]
+      },
+      {
+        "id": "Bag",
+        "group": "mainNavigation",
+        "purpose": "Review and manage items before checkout; available to guests and authenticated customers.",
+        "layout": [
+          "PageHeader",
+          "BagItemList",
+          "ProductImage",
+          "VariantSummary",
+          "QuantitySelector",
+          "RemoveItemAction",
+          "OrderSubtotal",
+          "ContinueShoppingLink"
+        ],
+        "data": [
+          "cart items",
+          "selected variants",
+          "quantities",
+          "current product prices",
+          "availability",
+          "subtotal"
+        ],
+        "interactions": [
+          "Change quantity",
+          "Remove item",
+          "Return to product detail",
+          "Continue shopping",
+          "Proceed to Checkout"
+        ],
+        "bottomAction": {
+          "label": "Checkout",
+          "action": "begin-checkout",
+          "enabledWhen": "bag-has-at-least-one-valid-item",
+          "guestBehavior": "route-through-authentication-and-resume-checkout"
+        },
+        "states": [
+          "empty Bag with Shop call to action",
+          "loading Bag",
+          "revalidate price and availability",
+          "item unavailable warning",
+          "error loading or updating Bag"
+        ]
+      },
+      {
+        "id": "PhoneCheck",
+        "group": "authentication",
+        "purpose": "Identify whether the supplied normalized phone number exists in the customers table; no OTP or SMS verification is used.",
+        "layout": [
+          "PageHeader",
+          "PhoneInput",
+          "InlineValidation"
+        ],
+        "data": [
+          "phone number",
+          "normalized phone number",
+          "account-existence result"
+        ],
+        "interactions": [
+          "Enter phone number",
+          "Normalize phone number",
+          "Check customers.phone through Supabase Edge Function",
+          "Route to Login when the number exists or Register when it does not"
+        ],
+        "bottomAction": {
+          "label": "Continue",
+          "action": "check-phone-number",
+          "enabledWhen": "phone-format-valid"
+        },
+        "states": [
+          "idle",
+          "checking",
+          "existing customer",
+          "new customer",
+          "lookup error"
+        ],
+        "security": [
+          "perform lookup server-side through Supabase Edge Function",
+          "do not expose customer data beyond the minimum account-existence response",
+          "do not send OTP or SMS"
+        ]
+      },
+      {
+        "id": "Login",
+        "group": "authentication",
+        "purpose": "Authenticate an existing customer using phone number and password.",
+        "layout": [
+          "PageHeader",
+          "PhoneInput(readOnly)",
+          "PasswordInput",
+          "ForgotPasswordLink"
+        ],
+        "data": [
+          "phone from PhoneCheck",
+          "password input"
+        ],
+        "interactions": [
+          "Submit credentials",
+          "Reveal or hide password",
+          "Open ForgotPassword"
+        ],
+        "bottomAction": {
+          "label": "Sign In",
+          "action": "authenticate-customer",
+          "enabledWhen": "phone-and-password-present"
+        },
+        "states": [
+          "idle",
+          "submitting",
+          "invalid credentials",
+          "account locked or inactive",
+          "network/server error",
+          "success routes to intended destination"
+        ],
+        "security": [
+          "authenticate through Supabase Edge Function",
+          "never expose password hashes"
+        ]
+      },
+      {
+        "id": "Register",
+        "group": "authentication",
+        "purpose": "Create a customer account with the phone number supplied in PhoneCheck.",
+        "layout": [
+          "PageHeader",
+          "PhoneInput(readOnly)",
+          "OptionalEmailInput",
+          "FullNameInput",
+          "PasswordInput",
+          "ConfirmPasswordInput"
+        ],
+        "data": [
+          "normalized phone number from PhoneCheck",
+          "full name",
+          "password",
+          "password confirmation",
+          "optional email address"
+        ],
+        "interactions": [
+          "Enter name and password",
+          "Validate password confirmation",
+          "Submit registration using the phone number already checked by PhoneCheck",
+          "On success create customer session and resume intended destination",
+          "Optionally enter an email address; phone remains the primary login identifier."
+        ],
+        "bottomAction": {
+          "label": "Create Account",
+          "action": "register-customer",
+          "enabledWhen": "required-fields-valid-and-passwords-match; email-optional"
+        },
+        "states": [
+          "idle",
+          "submitting",
+          "validation errors",
+          "phone already registered",
+          "registration error",
+          "success"
+        ],
+        "decisionDependencies": [],
+        "note": "Email is optional and may be null. Phone is the unique primary login identifier. No OTP or SMS verification."
+      },
+      {
+        "id": "ForgotPassword",
+        "group": "authentication",
+        "purpose": "Request a secure password-reset process for a customer account.",
+        "layout": [
+          "PageHeader",
+          "PhoneInput",
+          "WhatsAppDeliveryNotice",
+          "PrivacyNotice"
+        ],
+        "data": [
+          "registered phone number"
+        ],
+        "interactions": [
+          "Request one-time password-reset code through WhatsApp",
+          "Show neutral confirmation without revealing account existence"
+        ],
+        "bottomAction": {
+          "label": "Continue",
+          "action": "request-whatsapp-password-reset",
+          "enabledWhen": "phone-format-valid"
+        },
+        "states": [
+          "idle",
+          "submitting",
+          "neutral success confirmation",
+          "request error"
+        ]
+      },
+      {
+        "id": "ResetPassword",
+        "group": "authentication",
+        "purpose": "Set a new password after a valid password-reset token is presented.",
+        "layout": [
+          "PageHeader",
+          "VerificationCodeInput",
+          "NewPasswordInput",
+          "ConfirmPasswordInput",
+          "PasswordRequirements"
+        ],
+        "data": [
+          "one-time WhatsApp reset code",
+          "new password",
+          "password confirmation"
+        ],
+        "interactions": [
+          "Enter WhatsApp code",
+          "Validate code and expiry",
+          "Enter and confirm new password",
+          "Submit password update"
+        ],
+        "bottomAction": {
+          "label": "Update Password",
+          "action": "reset-password",
+          "enabledWhen": "reset-code-valid-and-passwords-match"
+        },
+        "states": [
+          "validating token",
+          "expired or invalid token",
+          "submitting",
+          "success",
+          "update error"
+        ],
+        "security": [
+          "reset code is one-time and short-lived",
+          "server stores only code hash",
+          "maximum verification attempts enforced",
+          "successful reset revokes active customer sessions"
+        ]
+      },
+      {
+        "id": "CheckoutShippingAddress",
+        "group": "checkout",
+        "purpose": "Choose a saved shipping address or enter a new one for the order.",
+        "layout": [
+          "PageHeader",
+          "SavedAddressList",
+          "AddressForm",
+          "DeliveryNotes"
+        ],
+        "data": [
+          "customer_addresses rows belonging to authenticated customer",
+          "selected address",
+          "new address fields"
+        ],
+        "interactions": [
+          "Select saved address",
+          "Add or edit address",
+          "Set default address",
+          "Continue to order summary"
+        ],
+        "bottomAction": {
+          "label": "Continue",
+          "action": "save-and-continue-to-order-summary",
+          "enabledWhen": "shipping-address-valid"
+        },
+        "states": [
+          "loading addresses",
+          "no saved addresses",
+          "form validation errors",
+          "saving",
+          "save error"
+        ],
+        "note": "Selected address must belong to the authenticated customer; create-order stores an immutable JSONB address snapshot."
+      },
+      {
+        "id": "CheckoutOrderSummary",
+        "group": "checkout",
+        "purpose": "Review order items, delivery details and the final payable amount.",
+        "layout": [
+          "PageHeader",
+          "OrderItems",
+          "ShippingAddressSummary",
+          "SubtotalRow",
+          "DiscountRow",
+          "ShippingFeeRow",
+          "TaxRow",
+          "GrandTotal"
+        ],
+        "data": [
+          "Bag items",
+          "validated prices",
+          "discounts",
+          "shipping fee",
+          "taxes",
+          "shipping address"
+        ],
+        "interactions": [
+          "Edit Bag",
+          "Change shipping address",
+          "Apply or remove eligible discount if supported",
+          "Continue to payment"
+        ],
+        "bottomAction": {
+          "label": "Continue to Payment",
+          "action": "validate-order-and-continue",
+          "enabledWhen": "order-and-address-valid"
+        },
+        "states": [
+          "calculating totals",
+          "price or stock changed warning",
+          "invalid item routes back to Bag",
+          "calculation error"
+        ]
+      },
+      {
+        "id": "CheckoutPayment",
+        "group": "checkout",
+        "purpose": "Select one payment method to be recorded with the order. TRX Apps does not process or verify payments.",
+        "layout": [
+          "PageHeader",
+          "OrderTotal",
+          "PaymentMethodList",
+          "PaymentInformation"
+        ],
+        "data": [
+          "supported payment methods",
+          "order total",
+          "selected payment method"
+        ],
+        "interactions": [
+          "Select one payment method"
+        ],
+        "bottomAction": {
+          "label": "Place Order",
+          "action": "save-order-and-open-whatsapp",
+          "enabledWhen": "payment-method-selected-and-order-valid"
+        },
+        "states": [
+          "loading order creation",
+          "order creation error",
+          "payment method selected"
+        ],
+        "paymentMethods": [
+          {
+            "label": "Cash (Tunai) – MYR (Ringgit Malaysia)",
+            "value": "cash"
+          },
+          {
+            "label": "DuitNow QR",
+            "value": "duitnow_qr"
+          },
+          {
+            "label": "Touch 'n Go eWallet",
+            "value": "tng_ewallet"
+          },
+          {
+            "label": "FPX Online Banking",
+            "value": "fpx"
+          },
+          {
+            "label": "GrabPay",
+            "value": "grabpay"
+          },
+          {
+            "label": "ShopeePay",
+            "value": "shopeepay"
+          },
+          {
+            "label": "Apple Pay",
+            "value": "apple_pay"
+          }
+        ],
+        "note": "Payment method selection only. No payment gateway, payment initiation, payment verification or transaction backend."
+      },
+      {
+        "id": "PaymentProcessing",
+        "group": "checkout",
+        "purpose": "Deprecated in this order flow; TRX Apps does not process payments.",
+        "layout": [
+          "PageHeader",
+          "InformationState"
+        ],
+        "data": [
+          "order reference",
+          "payment reference",
+          "server-verified payment status"
+        ],
+        "interactions": [],
+        "bottomAction": null,
+        "states": [
+          "not-used"
+        ],
+        "security": [
+          "never trust client-only payment success",
+          "verify payment server-side"
+        ],
+        "note": "Deprecated and not used. TRX Apps does not process payments."
+      },
+      {
+        "id": "OrderConfirmation",
+        "group": "checkout",
+        "purpose": "Display the order after customer approval through WhatsApp Flow.",
+        "layout": [
+          "SuccessIndicator",
+          "ConfirmationMessage",
+          "OrderReference",
+          "OrderSummary",
+          "ShippingSummary",
+          "ContinueShoppingLink"
+        ],
+        "data": [
+          "order number",
+          "order status",
+          "selected payment method",
+          "order items",
+          "order total"
+        ],
+        "interactions": [
+          "View order details",
+          "Continue shopping"
+        ],
+        "bottomAction": {
+          "label": "View Order",
+          "action": "open-order-detail",
+          "enabledWhen": "order-reference-available"
+        },
+        "states": [
+          "loading confirmation",
+          "pending WhatsApp approval",
+          "order confirmed and processing",
+          "confirmation retrieval error"
+        ],
+        "note": "Order confirmation is not payment confirmation. Order enters processing only after verified WhatsApp Flow approval; payment_status remains not_processed."
+      },
+      {
+        "id": "AccountDashboard",
+        "group": "customerAccount",
+        "purpose": "Provide the authenticated customer with an overview and shortcuts to account features.",
+        "layout": [
+          "ProfileSummary",
+          "AccountMenu",
+          "RecentOrders",
+          "WishlistShortcut",
+          "LogoutAction"
+        ],
+        "data": [
+          "customer profile",
+          "recent orders",
+          "wishlist count"
+        ],
+        "interactions": [
+          "Open Profile",
+          "Open AddressBook",
+          "Open Wishlist",
+          "Open OrderHistory",
+          "Sign out"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading account",
+          "profile summary",
+          "empty recent orders",
+          "session expired routes to authentication",
+          "load error"
+        ]
+      },
+      {
+        "id": "Profile",
+        "group": "customerAccount",
+        "purpose": "View and update customer profile information.",
+        "layout": [
+          "PageHeader",
+          "Avatar",
+          "FullNameInput",
+          "EmailInput",
+          "PhoneDisplay",
+          "SaveFeedback"
+        ],
+        "data": [
+          "customer profile"
+        ],
+        "interactions": [
+          "Edit supported profile fields",
+          "Save changes",
+          "Show field-level validation"
+        ],
+        "bottomAction": {
+          "label": "Save Changes",
+          "action": "update-customer-profile",
+          "enabledWhen": "form-valid-and-dirty"
+        },
+        "states": [
+          "loading profile",
+          "editing",
+          "saving",
+          "saved",
+          "validation or server error"
+        ]
+      },
+      {
+        "id": "AddressBook",
+        "group": "customerAccount",
+        "purpose": "Manage saved shipping addresses.",
+        "layout": [
+          "PageHeader",
+          "AddressList",
+          "DefaultAddressBadge",
+          "AddAddressAction",
+          "AddressForm"
+        ],
+        "data": [
+          "customer_addresses rows belonging to authenticated customer",
+          "default address identifier"
+        ],
+        "interactions": [
+          "Add address",
+          "Edit address",
+          "Delete address with confirmation",
+          "Set default address"
+        ],
+        "bottomAction": {
+          "label": "Save Address",
+          "action": "save-address",
+          "enabledWhen": "address-form-valid-and-open"
+        },
+        "states": [
+          "loading addresses",
+          "empty address book",
+          "editing",
+          "saving",
+          "delete confirmation",
+          "error"
+        ],
+        "note": "Address records are stored in customer_addresses. Historical order shipping_address JSONB snapshots remain unchanged."
+      },
+      {
+        "id": "Wishlist",
+        "group": "customerAccount",
+        "purpose": "Display products saved by the authenticated customer.",
+        "layout": [
+          "PageHeader",
+          "WishlistGrid",
+          "ProductCard",
+          "RemoveWishlistAction"
+        ],
+        "data": [
+          "wishlist entries",
+          "current product details",
+          "availability and price"
+        ],
+        "interactions": [
+          "Open ProductDetail",
+          "Remove from Wishlist",
+          "Add available product to Bag"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading wishlist",
+          "empty wishlist",
+          "product unavailable",
+          "error"
+        ]
+      },
+      {
+        "id": "OrderHistory",
+        "group": "customerAccount",
+        "purpose": "List the customer's previous and current orders.",
+        "layout": [
+          "PageHeader",
+          "OrderFilter",
+          "OrderList",
+          "OrderCard"
+        ],
+        "data": [
+          "customer orders",
+          "order dates",
+          "order totals",
+          "order and payment statuses"
+        ],
+        "interactions": [
+          "Filter by status or date",
+          "Open OrderDetail",
+          "Open OrderTracking when trackable"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading orders",
+          "no orders",
+          "filtered results empty",
+          "error"
+        ]
+      },
+      {
+        "id": "OrderDetail",
+        "group": "customerAccount",
+        "purpose": "Show the full details and status of a selected order.",
+        "layout": [
+          "PageHeader",
+          "OrderStatus",
+          "OrderItems",
+          "PriceBreakdown",
+          "ShippingAddressSnapshot",
+          "PaymentSummary",
+          "TrackingInfo"
+        ],
+        "data": [
+          "order record",
+          "order item snapshot",
+          "address snapshots",
+          "payment status",
+          "tracking reference"
+        ],
+        "interactions": [
+          "Open OrderTracking",
+          "Retry payment when eligible",
+          "Use available support/contact action"
+        ],
+        "bottomAction": {
+          "label": "Track Order",
+          "action": "open-order-tracking",
+          "enabledWhen": "tracking-available"
+        },
+        "states": [
+          "loading order",
+          "order not found or unauthorized",
+          "pending payment",
+          "paid order",
+          "cancelled or refunded order",
+          "error"
+        ]
+      },
+      {
+        "id": "OrderTracking",
+        "group": "order",
+        "purpose": "Show fulfillment progress and shipment tracking information.",
+        "layout": [
+          "PageHeader",
+          "OrderStatus",
+          "TrackingNumber",
+          "TrackingTimeline",
+          "CarrierInformation"
+        ],
+        "data": [
+          "orders fulfillment status and tracking reference",
+          "order_tracking_events timeline",
+          "carrier details"
+        ],
+        "interactions": [
+          "Refresh tracking status",
+          "Open carrier tracking link when available"
+        ],
+        "bottomAction": null,
+        "states": [
+          "loading tracking",
+          "awaiting shipment",
+          "in transit",
+          "delivered",
+          "tracking unavailable",
+          "error"
+        ],
+        "note": "Customer can only read tracking information for their own order. Tracking updates originate from a trusted external shipping integration."
+      },
+      {
+        "id": "OrderPaymentRetry",
+        "group": "order",
+        "purpose": "Not used; TRX Apps does not process payments.",
+        "layout": [
+          "PageHeader",
+          "InformationState"
+        ],
+        "data": [
+          "order reference",
+          "amount due",
+          "eligible payment methods",
+          "payment status"
+        ],
+        "interactions": [],
+        "bottomAction": {
+          "label": "Retry Payment",
+          "action": "retry-order-payment",
+          "enabledWhen": "order-payment-retry-eligible-and-method-selected"
+        },
+        "states": [
+          "not-used"
+        ],
+        "note": "Deprecated and not used. TRX Apps does not process or retry payments."
+      }
+    ],
+    "projectStructure": {
+      "root": "src/",
+      "directories": {
+        "app/": [
+          "App.tsx",
+          "router.tsx",
+          "providers/"
+        ],
+        "components/layout/": [
+          "AppLayout.tsx",
+          "PageContainer.tsx",
+          "PageHeader.tsx",
+          "BottomNavigation.tsx",
+          "BottomAction.tsx"
+        ],
+        "components/ui/": [
+          "Button.tsx",
+          "Input.tsx",
+          "ProductCard.tsx",
+          "Price.tsx",
+          "Loading.tsx",
+          "EmptyState.tsx"
+        ],
+        "features/": [
+          "home/",
+          "shop/",
+          "search/",
+          "product/",
+          "bag/",
+          "auth/",
+          "checkout/",
+          "account/",
+          "orders/"
+        ],
+        "services/": [
+          "supabase.ts",
+          "edge-functions.ts"
+        ],
+        "hooks/": [],
+        "types/": [],
+        "utils/": []
+      }
+    }
+  }
+}
